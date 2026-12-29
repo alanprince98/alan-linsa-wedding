@@ -910,13 +910,8 @@
   <details>
     <summary>Wishes &amp; WhatsApp</summary>
     <div class="hint">What happens when a guest taps “Send via WhatsApp”.</div>
-    <label class="lbl">Send the wishes to</label>
-    <select id="wh-mode">
-      <option value="choose">Whoever the guest picks from their own WhatsApp contacts</option>
-      <option value="fixed">One fixed WhatsApp number</option>
-    </select>
-    <div id="wh-fixed" style="display:none;">
-      <label class="lbl">WhatsApp number (with country code)</label>
+    <div id="wh-fixed">
+      <label class="lbl">All wishes go to this WhatsApp number (with country code)</label>
       <input type="text" id="wh-number" placeholder="+91 …">
     </div>
     <label class="chk"><input type="checkbox" id="wh-link"> Add a personal thank-you card link to the message</label>
@@ -1327,7 +1322,7 @@
         <input id="rsvp-name" class="rsvp-input" type="text" placeholder="Your name" aria-label="Your name" autocomplete="name">
         <textarea id="rsvp-msg" class="rsvp-input" rows="3" placeholder="Your wishes" aria-label="Your wishes"></textarea>
         <button type="button" id="rsvp-submit" class="sans" style="margin-top:8px;background:var(--accent);color:#FFFFFF;border:none;border-radius:2px;padding:15px 20px;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;">Send via WhatsApp</button>
-        <div id="rsvp-hint" class="sans editable-text" style="text-align: center; font-size: 12px; color: rgb(122, 142, 124); margin-top: -6px; display: block;">WhatsApp will open — choose who you’d like to send your wishes to from your own contacts.</div>
+        <div id="rsvp-hint" class="sans editable-text" style="text-align: center; font-size: 12px; color: rgb(122, 142, 124); margin-top: -6px; display: block;">WhatsApp will open with your wishes ready — just tap send.</div>
       </div>
     </div>
   </section>
@@ -1392,7 +1387,7 @@
 
 <input type="file" id="photo-file" class="hidden-file" accept="image/*">
 
-<script type="application/json" id="card-config">{"eyebrow":"With love & gratitude","heading":"Thank You","greeting":"Dear {name},","message":"Your warm wishes mean the world to us. Thank you for being part of our story — we can't wait to celebrate with you.","signature":"Alan & Linsa","footer":"11.01.2027","fHead":"Parisienne","fText":"Cormorant Garamond","fSig":"Parisienne","fEye":"Jost","cHead":"#5b2a40","cText":"#5a4350","cAccent":"#b98a3c","bg":"theme","b1":"#ee9bb0","b2":"#b79de8","b3":"#8cc4eb","photo":true,"frame":"double","petals":true,"goldHead":true,"msgSize":38,"bgOn":true,"bgArea":"card","bgFade":0.35,"bgZoom":1.25,"bgX":0,"bgY":8,"bgBlur":0,"bgVeil":0.3,"sendMode":"choose","sendNumber":"","linkLine":true}</script>
+<script type="application/json" id="card-config">{"eyebrow":"With love & gratitude","heading":"Thank You","greeting":"Dear {name},","message":"Your warm wishes mean the world to us. Thank you for being part of our story — we can't wait to celebrate with you.","signature":"Alan & Linsa","footer":"11.01.2027","fHead":"Parisienne","fText":"Cormorant Garamond","fSig":"Parisienne","fEye":"Jost","cHead":"#5b2a40","cText":"#5a4350","cAccent":"#b98a3c","bg":"theme","b1":"#ee9bb0","b2":"#b79de8","b3":"#8cc4eb","photo":true,"frame":"double","petals":true,"goldHead":true,"msgSize":38,"bgOn":true,"bgArea":"card","bgFade":0.35,"bgZoom":1.25,"bgX":0,"bgY":8,"bgBlur":0,"bgVeil":0.3,"sendMode":"fixed","sendNumber":"+918943801347","linkLine":true}</script>
 <script>
 (function(){
   'use strict';
@@ -1580,7 +1575,7 @@
     bg: 'theme', b1: '#ee9bb0', b2: '#b79de8', b3: '#8cc4eb',
     photo: true, frame: 'double', petals: true, goldHead: true, msgSize: 38,
     bgOn: true, bgArea: 'card', bgFade: 0.35, bgZoom: 1, bgX: 0, bgY: 0, bgBlur: 0, bgVeil: 0.3,
-    sendMode: 'choose', sendNumber: '', linkLine: false
+    sendMode: 'fixed', sendNumber: '+918943801347', linkLine: false
   };
   var cardCfg = (function(){
     var o = {}, k; for (k in CARD_DEFAULT) o[k] = CARD_DEFAULT[k];
@@ -1808,10 +1803,8 @@
     if (!plus && d.length === 11 && d.charAt(0) === '0') d = '91' + d.slice(1);
     return (d.length >= 8 && d.length <= 15) ? d : '';
   }
-  // Where do wishes go?  Default: WhatsApp opens its own contact picker so the guest chooses.
-  function sendTarget(){ return cardCfg.sendMode === 'fixed' ? cleanPhone(cardCfg.sendNumber) : ''; }
-  function applySendMode(){ $('rsvp-hint').style.display = sendTarget() ? 'none' : 'block'; }
-  applySendMode();
+  // Wishes always go to the couple's own WhatsApp number; guests never pick a contact.
+  function sendTarget(){ return cleanPhone(cardCfg.sendNumber) || '918943801347'; }
   $('rsvp-submit').addEventListener('click', function(){
     var nm = tidyName($('rsvp-name').value), message = $('rsvp-msg').value || '';
     var who = nm || 'A guest';
@@ -3530,13 +3523,9 @@ function orbArtSvg(variant){
   });
 
   /* ---------- wishes: where they go ---------- */
-  function whPaint(){ $('wh-fixed').style.display = $('wh-mode').value === 'fixed' ? 'block' : 'none'; applySendMode(); }
-  $('wh-mode').value = cardCfg.sendMode === 'fixed' ? 'fixed' : 'choose';
   $('wh-number').value = cardCfg.sendNumber || '';
   $('wh-link').checked = cardCfg.linkLine === true;
-  whPaint();
-  $('wh-mode').addEventListener('change', function(){ cardCfg.sendMode = $('wh-mode').value; saveCardCfg(); whPaint(); markDirty(); });
-  $('wh-number').addEventListener('input', function(){ cardCfg.sendNumber = $('wh-number').value; saveCardCfg(); applySendMode(); markDirty(); });
+  $('wh-number').addEventListener('input', function(){ cardCfg.sendNumber = $('wh-number').value; saveCardCfg(); markDirty(); });
   $('wh-link').addEventListener('change', function(){ cardCfg.linkLine = $('wh-link').checked; saveCardCfg(); markDirty(); });
 
   /* ---------- side artwork editor ---------- */
