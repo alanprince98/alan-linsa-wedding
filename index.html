@@ -333,6 +333,14 @@
   .pa-box .hc-foot{position:sticky;bottom:-14px;background:#FFFCFA;padding:10px 0 12px;margin-bottom:-14px;z-index:3;}
   .pa-box .chk{display:flex;gap:7px;align-items:center;font-size:12.5px;margin:8px 0 2px;}
   .pa-box select{width:100%;padding:7px;margin:3px 0 6px;border:1px solid #D9C2CB;border-radius:6px;background:#fff;font:inherit;font-size:13px;}
+  /* ---------- "Swipe down" hint at the foot of the first page ---------- */
+  .swipe-cue{position:relative;z-index:3;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:4px;padding:6px 18px 0;color:#5B2A40;cursor:pointer;transition:opacity .5s ease;-webkit-tap-highlight-color:transparent;}
+  .swipe-cue .swipe-txt{font:500 12px 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:5px 10px 5px 13px;border-radius:20px;background:rgba(255,255,255,.72);}
+  .swipe-cue svg{filter:drop-shadow(0 0 4px rgba(255,255,255,.9));animation:swipeDown 1.7s ease-in-out infinite;}
+  .swipe-cue svg path:first-child{opacity:.5;}
+  .swipe-cue.gone{opacity:0;pointer-events:none;}
+  @keyframes swipeDown{0%,100%{transform:translateY(-2px);}50%{transform:translateY(5px);}}
+  @media (prefers-reduced-motion: reduce){.swipe-cue svg{animation:none;}}
   .tl-tools,.frame-tools{display:none;}
   body.edit-mode .tl-tools{display:flex;gap:6px;margin-bottom:8px;justify-content:flex-end;}
   body.edit-mode .tl-item:nth-child(even) .tl-tools{justify-content:flex-start;}
@@ -1111,11 +1119,9 @@
       </div>
     </div>
 
-    <div class="scroll-cue hero-cue" style="position:absolute;bottom:30px;">
-      <svg width="20" height="32" viewBox="0 0 22 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="1" y="1" width="20" height="32" rx="10" stroke="#6B535D" stroke-width="1"></rect>
-        <circle cx="11" cy="10" r="2.2" fill="#6B535D"></circle>
-      </svg>
+    <div class="swipe-cue" id="swipe-cue">
+      <div class="swipe-txt editable-text">Swipe down</div>
+      <svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l8 7 8-7"></path><path d="M5 13l8 7 8-7"></path></svg>
     </div>
   </section>
 
@@ -1834,6 +1840,17 @@
       $('thanks-overlay').classList.remove('show');
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
     });
+  })();
+
+  /* ================= "Swipe down" hint: tap to move on, fades once the guest scrolls ================= */
+  (function(){
+    var cue = $('swipe-cue'); if (!cue || isEdit) return;
+    cue.addEventListener('click', function(){
+      var n = cue.closest('section').nextElementSibling; while (n && !n.offsetHeight) n = n.nextElementSibling;
+      if (n) n.scrollIntoView({behavior: 'smooth'});
+    });
+    function upd(){ cue.classList.toggle('gone', (window.pageYOffset || root.scrollTop) > 60); }
+    window.addEventListener('scroll', upd, {passive: true}); upd();
   })();
 
   /* ================= music ================= */
@@ -3874,6 +3891,7 @@ function orbArtSvg(variant){
     var clone = root.cloneNode(true);
     var cb = clone.querySelector('body');
     cb.classList.remove('edit-mode', 'panel-open');
+    var sq = clone.querySelector('#swipe-cue'); if (sq) sq.classList.remove('gone');
     var tg = clone.querySelector('#panel-toggle'); if (tg) tg.style.display = 'none';
     [].forEach.call(clone.querySelectorAll('[contenteditable]'), function(el){ el.removeAttribute('contenteditable'); el.removeAttribute('spellcheck'); });
     [].forEach.call(clone.querySelectorAll('.is-selected'), function(el){ el.classList.remove('is-selected'); if (!el.getAttribute('class')) el.removeAttribute('class'); });
